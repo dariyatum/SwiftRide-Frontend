@@ -1,0 +1,16 @@
+.git
+.gitignore
+.next
+out
+build
+coverage
+node_modules
+npm-debug.log*
+.env*
+.vercel
+Dockerfile
+.dockerignore
+docker-compose.yml
+README.md
+*.tsbuildinfo
+.DS_Store
