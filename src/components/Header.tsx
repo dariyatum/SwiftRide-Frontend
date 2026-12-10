@@ -1,31 +1,75 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
+
+const links = [
+  { label: "Explore routes", href: "/search-trips" },
+  { label: "My bookings", href: "/my-bookings" },
+  { label: "Help center", href: "/help" },
+];
 
 export default function Header() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
   return (
-    <header className="border-b bg-white">
-      <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
-        <Link href="/" className="text-xl font-bold text-blue-600">
+    <header className="border-b border-slate-100 bg-white">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+        <Link href="/" onClick={close} className="flex items-center gap-2 text-xl font-bold text-[#133b70]">
+          <svg width="38" height="22" viewBox="0 0 38 22" fill="none" aria-hidden="true">
+            <path d="M3 6h6M1 11h8M4 16h5" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" />
+            <path d="M12 2h16l8 9v7H12z" fill="#2563eb" />
+            <path d="M26 5h2l5 6h-7z" fill="#133b70" />
+            <circle cx="17" cy="18" r="3" fill="#133b70" />
+            <circle cx="30" cy="18" r="3" fill="#133b70" />
+          </svg>
           SwiftRide
         </Link>
 
-        <div className="flex flex-wrap items-center gap-4 text-sm text-gray-700">
-          <Link href="/search-trips" className="hover:text-blue-600">
-            Search Trips
-          </Link>
-          <Link href="/my-bookings" className="hover:text-blue-600">
-            My Bookings
-          </Link>
-          <Link href="/login" className="hover:text-blue-600">
-            Login
-          </Link>
-          <Link
-            href="/register"
-            className="rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-          >
-            Register
-          </Link>
+        {/* Burger button: mobile only */}
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-label="Toggle menu"
+          aria-expanded={open}
+          className="rounded-md p-2 text-[#133b70] md:hidden"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d={open ? "M6 6l12 12M18 6L6 18" : "M4 6h16M4 12h16M4 18h16"} />
+          </svg>
+        </button>
+
+        {/* Menu: dropdown on mobile, in one row on desktop */}
+        <div
+          className={`${open ? "flex" : "hidden"} absolute left-0 right-0 top-16 z-50 flex-col gap-4 border-b border-slate-100 bg-white px-6 py-4 md:static md:flex md:flex-1 md:flex-row md:items-center md:border-0 md:p-0`}
+        >
+          <nav className="flex flex-col gap-4 text-sm text-slate-500 md:mx-auto md:flex-row md:gap-12">
+            {links.map((link) => (
+              <Link key={link.href} href={link.href} onClick={close} className="hover:text-blue-600">
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="flex flex-col gap-3 text-center text-sm font-semibold md:flex-row">
+            <Link
+              href="/login"
+              onClick={close}
+              className="rounded-lg border border-slate-200 px-5 py-2 text-[#133b70] hover:bg-slate-50"
+            >
+              Log in
+            </Link>
+            <Link
+              href="/register"
+              onClick={close}
+              className="rounded-lg bg-blue-600 px-7 py-2 text-white hover:bg-blue-700"
+            >
+              Sign up
+            </Link>
+          </div>
         </div>
-      </nav>
+      </div>
     </header>
   );
 }
