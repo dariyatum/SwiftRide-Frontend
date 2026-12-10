@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const mainLinks = [
   { label: "Explore routes", href: "/search-trips" },
@@ -13,6 +16,11 @@ const legalLinks = [
 ];
 
 export default function Footer() {
+  const pathname = usePathname();
+
+  // Hide the customer footer on admin pages
+  if (pathname.startsWith("/admin")) return null;
+
   return (
     <footer className="bg-[#133b70] text-blue-100">
       <div className="mx-auto max-w-6xl px-6 py-6 md:px-10">

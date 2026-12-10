@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 const links = [
@@ -11,7 +12,11 @@ const links = [
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
   const close = () => setOpen(false);
+
+  // Hide the customer header on admin pages
+  if (pathname.startsWith("/admin")) return null;
 
   return (
     <header className="border-b border-slate-100 bg-white">
