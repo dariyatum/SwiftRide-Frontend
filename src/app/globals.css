@@ -1,26 +1,134 @@
 @import "tailwindcss";
 
+/* SwiftRide design tokens (sampled from the mockup).
+   Each token becomes a Tailwind utility, e.g. bg-primary, text-navy,
+   text-hero, rounded-card, max-w-page, font-sans. */
+@theme {
+  /* Colors */
+  --color-primary: #155eef;
+  --color-primary-hover: #0f4fd1;
+  --color-primary-soft: #eef4ff;
+  --color-hero: #e9f1ff;
+  --color-navy: #123b70;
+  --color-page: #f5f7fc;
+  --color-input: #f5f6f8;
+  --color-line: #e3e8f0;
+  --color-muted: #5b6b82;
+  --color-success: #12b76a;
+  --color-warning: #f79009;
+  --color-danger: #f04438;
+
+  /* Font: loaded with next/font in layout.tsx as --font-inter */
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  /* Font sizes (estimated from the mockup, adjust to Figma if different) */
+  --text-hero: 3.5rem;
+  --text-hero--line-height: 1.15;
+
+  /* Radius */
+  --radius-card: 12px;
+  --radius-hero: 24px;
+
+  /* Layout: max-w-page */
+  --container-page: 75rem;
+
+  /* Shadow */
+  --shadow-card: 0 1px 2px rgb(18 59 112 / 0.06);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: #f5f7fc;
+  --foreground: #123b70;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  color: var(--color-navy);
+  font-weight: 700;
+}
+
+/* Mobile (below 768px): smaller hero heading, tighter spacing */
+@media (max-width: 767px) {
+  :root {
+    --text-hero: 2rem;
+    --radius-hero: 16px;
+  }
+  h2 {
+    font-size: 1.5rem;
+    line-height: 1.25;
+  }
+}
+
+/* Reusable components */
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-page px-4 md:px-6;
+  }
+
+  .section {
+    @apply py-8 md:py-12;
+  }
+
+  /* Mobile: 1 column. Tablet: 2. Desktop: 3 (route cards, features) */
+  .grid-cards {
+    @apply grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6;
+  }
+
+  /* Search form: stacked on mobile, one row on desktop */
+  .search-form {
+    @apply grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end;
+  }
+
+  /* Hero: text then image on mobile, side by side on desktop */
+  .hero {
+    @apply grid grid-cols-1 gap-6 rounded-hero bg-hero p-5 md:p-8 lg:grid-cols-2 lg:items-center lg:gap-10 lg:p-12;
+  }
+
+  /* Full width on mobile only (e.g. Search trips button) */
+  .btn-block {
+    @apply w-full lg:w-auto;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-wider text-primary;
+  }
+
+  .btn {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-transparent px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-primary text-white hover:bg-primary-hover;
+  }
+  .btn-outline {
+    @apply border-line bg-white text-navy hover:border-primary;
+  }
+
+  .label {
+    @apply mb-1 block text-xs font-semibold text-navy;
+  }
+  .input {
+    @apply h-11 w-full rounded-lg border border-line bg-input px-4 text-sm placeholder:text-muted focus:bg-white focus:outline-2 focus:outline-primary;
+  }
+  .input-error {
+    @apply border-danger;
+  }
+  .error-text {
+    @apply mt-1 text-xs text-danger;
+  }
+
+  .card {
+    @apply rounded-card border border-line bg-white p-6 shadow-card;
+  }
+  .pill {
+    @apply inline-block rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase text-navy;
+  }
+  .price {
+    @apply text-2xl font-bold text-primary;
+  }
 }
