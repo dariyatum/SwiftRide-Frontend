@@ -19,7 +19,7 @@ export default function Header() {
   if (pathname.startsWith("/admin")) return null;
 
   return (
-    <header className="border-b border-slate-100 bg-white">
+    <header className="sticky top-0 z-50 border-b border-slate-100 bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
         <Link href="/" onClick={close} className="flex items-center gap-2 text-xl font-bold text-[#133b70]">
           <svg width="38" height="22" viewBox="0 0 38 22" fill="none" aria-hidden="true">
@@ -47,7 +47,7 @@ export default function Header() {
 
         {/* Menu: dropdown on mobile, in one row on desktop */}
         <div
-          className={`${open ? "flex" : "hidden"} absolute left-0 right-0 top-16 z-50 flex-col gap-4 border-b border-slate-100 bg-white px-6 py-4 md:static md:flex md:flex-1 md:flex-row md:items-center md:border-0 md:p-0`}
+          className={`${open ? "flex" : "hidden"} absolute left-0 right-0 top-full flex-col gap-4 border-b border-slate-100 bg-white px-6 py-4 md:static md:flex md:flex-1 md:flex-row md:items-center md:border-0 md:p-0`}
         >
           <nav className="flex flex-col gap-4 text-sm text-slate-500 md:mx-auto md:flex-row md:gap-12">
             {links.map((link) => (
