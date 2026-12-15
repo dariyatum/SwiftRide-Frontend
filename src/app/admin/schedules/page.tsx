@@ -1,0 +1,350 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useState } from "react";
+
+type Status = "open" | "paused";
+
+type Schedule = {
+  id: string;
+  routeId: string;
+  busId: string;
+  date: string; // YYYY-MM-DD
+  departure: string; // HH:mm
+  arrival: string; // HH:mm
+  price: number;
+  sold: number;
+  status: Status;
+};
+
+const ROUTES = [
+  { id: "RT-001", from: "San Francisco", to: "Los Angeles", short: "SF → LA" },
+  { id: "RT-002", from: "San Diego", to: "Los Angeles", short: "SD → LA" },
+];
+
+const BUSES = [
+  { id: "BUS-001", seats: 24 },
+  { id: "BUS-002", seats: 28 },
+  { id: "BUS-003", seats: 20 },
+  { id: "BUS-005", seats: 28 },
+  { id: "BUS-006", seats: 24 },
+];
+
+const row = (
+  id: string, routeId: string, busId: string, departure: string,
+  arrival: string, price: number, sold: number,
+): Schedule => ({
+  id, routeId, busId, departure, arrival, price, sold,
+  date: "2026-06-18", status: "open",
+});
+
+// Mock data: replace with your API later
+const INITIAL: Schedule[] = [
+  row("SR 102", "RT-001", "BUS-001", "08:00", "14:30", 29, 12),
+  row("SR 104", "RT-001", "BUS-002", "10:30", "17:00", 25, 20),
+  row("SR 106", "RT-001", "BUS-003", "13:00", "19:30", 35, 14),
+  row("SR 108", "RT-001", "BUS-006", "17:00", "23:30", 29, 8),
+  row("SR 201", "RT-002", "BUS-005", "09:30", "12:00", 19, 14),
+  row("SR 203", "RT-002", "BUS-001", "16:00", "18:30", 19, 6),
+  row("SR 204", "RT-002", "BUS-005", "13:00", "15:30", 19, 10),
+  row("SR 205", "RT-002", "BUS-003", "20:00", "22:30", 22, 3),
+];
+
+const PAGE_SIZE = 5;
+
+const getRoute = (id: string) => ROUTES.find((r) => r.id === id)!;
+const getBus = (id: string) => BUSES.find((b) => b.id === id)!;
+
+const formatDate = (date: string) =>
+  new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+
+// Same bus, same day, overlapping time
+const findConflict = (item: Schedule, list: Schedule[]) =>
+  list.find(
+    (s) =>
+      s.id !== item.id &&
+      s.busId === item.busId &&
+      s.date === item.date &&
+      item.departure < s.arrival &&
+      s.departure < item.arrival,
+  );
+
+const inputClass =
+  "w-full rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm text-slate-600 outline-none focus:border-blue-600";
+
+export default function SchedulesPage() {
+  const [schedules, setSchedules] = useState<Schedule[]>(INITIAL);
+  const [draft, setDraft] = useState<Schedule>(INITIAL[0]);
+  const [isNew, setIsNew] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const [search, setSearch] = useState("");
+  const [date, setDate] = useState("2026-06-18");
+  const [showFilters, setShowFilters] = useState(false);
+  const [routeFilter, setRouteFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [page, setPage] = useState(1);
+
+  const filtered = schedules.filter((s) => {
+    const route = getRoute(s.routeId);
+    const text = `${s.id} ${route.from} ${route.to} ${s.busId}`.toLowerCase();
+    return (
+      text.includes(search.trim().toLowerCase()) &&
+      (!date || s.date === date) &&
+      (!routeFilter || s.routeId === routeFilter) &&
+      (!statusFilter || s.status === statusFilter)
+    );
+  });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const visible = filtered.slice(start, start + PAGE_SIZE);
+
+  const capacity = getBus(draft.busId).seats;
+  const conflict = findConflict(draft, schedules);
+
+  const update = <K extends keyof Schedule>(key: K, value: Schedule[K]) => {
+    setDraft((d) => ({ ...d, [key]: value }));
+    setMessage("");
+  };
+
+  const edit = (item: Schedule) => {
+    setDraft(item);
+    setIsNew(false);
+    setMessage("");
+  };
+
+  const create = () => {
+    const next = Math.max(...schedules.map((s) => Number(s.id.slice(3)))) + 1;
+    setDraft({
+      ...row(`SR ${next}`, "RT-001", "BUS-001", "08:00", "14:30", 29, 0),
+      date: date || "2026-06-18",
+    });
+    setIsNew(true);
+    setMessage("");
+  };
+
+  const discard = () => edit(schedules.find((s) => s.id === draft.id) ?? schedules[0]);
+
+  const toggleStatus = (id: string) => {
+    const flip = (s: Schedule): Schedule =>
+      s.id === id ? { ...s, status: s.status === "open" ? "paused" : "open" } : s;
+    setSchedules((list) => list.map(flip));
+    setDraft(flip);
+  };
+
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    if (draft.arrival <= draft.departure) return setMessage("Arrival must be after departure.");
+    if (draft.price <= 0) return setMessage("Ticket price must be more than 0.");
+    if (draft.sold > capacity) return setMessage(`${draft.sold} seats are already sold. Choose a bigger bus.`);
+    if (conflict) return setMessage(`${draft.busId} is already used by ${conflict.id}.`);
+
+    setSchedules((list) =>
+      isNew ? [...list, draft] : list.map((s) => (s.id === draft.id ? draft : s)),
+    );
+    setIsNew(false);
+    setMessage("Schedule saved.");
+  };
+
+  const clearFilters = () => {
+    setSearch("");
+    setDate("");
+    setRouteFilter("");
+    setStatusFilter("");
+    setPage(1);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-700">
+      <header className="flex flex-wrap items-center justify-between gap-4 bg-white px-6 py-4 text-sm">
+        <p className="text-slate-400">Workspace / Schedules</p>
+        <Link href="/" className="font-semibold text-blue-600">View customer website ↗</Link>
+        <div>
+          <p className="font-semibold text-slate-900">Jamie Chen · Admin</p>
+          <p className="text-xs text-slate-400">Operations team</p>
+        </div>
+      </header>
+
+      <main className="space-y-5 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-blue-950">Schedules</h1>
+            <p className="mt-1 text-sm text-slate-500">The right bus, on the right route, at the right time.</p>
+          </div>
+          <button onClick={create} className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700">
+            + Create schedule
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            placeholder="Search service, route or bus"
+            className={`${inputClass} min-w-60 flex-1`}
+          />
+          <input
+            type="date"
+            aria-label="Filter by date"
+            value={date}
+            onChange={(e) => { setDate(e.target.value); setPage(1); }}
+            className={`${inputClass} !w-44 font-semibold`}
+          />
+          <button onClick={() => setShowFilters((v) => !v)} className={`${inputClass} !w-36 font-semibold`}>
+            More filters ↓
+          </button>
+          <button onClick={clearFilters} className="px-2 text-sm font-semibold text-blue-600">
+            Clear filters
+          </button>
+        </div>
+
+        {showFilters && (
+          <div className="flex flex-wrap gap-3">
+            <select aria-label="Route" value={routeFilter} onChange={(e) => { setRouteFilter(e.target.value); setPage(1); }} className={`${inputClass} !w-60`}>
+              <option value="">All routes</option>
+              {ROUTES.map((r) => <option key={r.id} value={r.id}>{r.id} · {r.short}</option>)}
+            </select>
+            <select aria-label="Status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className={`${inputClass} !w-44`}>
+              <option value="">All statuses</option>
+              <option value="open">Open</option>
+              <option value="paused">Paused</option>
+            </select>
+          </div>
+        )}
+
+        <section className="overflow-hidden rounded-xl bg-white shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[800px] text-left text-sm">
+              <thead className="bg-slate-100 text-xs text-slate-500">
+                <tr>
+                  {["Schedule", "Route", "Bus", "Departure", "Fare", "Seats left", "Actions"].map((h) => (
+                    <th key={h} className="px-4 py-3 font-semibold">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((s) => {
+                  const route = getRoute(s.routeId);
+                  const seats = getBus(s.busId).seats;
+                  return (
+                    <tr key={s.id} className={`border-b border-slate-100 ${s.id === draft.id ? "bg-blue-50" : ""}`}>
+                      <td className="px-4 py-4 font-bold text-blue-600">{s.id}</td>
+                      <td className="px-4 py-4">
+                        {route.from} → {route.to}
+                        {s.status === "paused" && (
+                          <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-700">Paused</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-4">{s.busId}</td>
+                      <td className="px-4 py-4">{formatDate(s.date)} · {s.departure}</td>
+                      <td className="px-4 py-4">${s.price.toFixed(2)}</td>
+                      <td className="px-4 py-4">{seats - s.sold} / {seats}</td>
+                      <td className="px-4 py-4 font-semibold text-blue-600">
+                        <button onClick={() => edit(s)}>Edit</button>
+                        {" / "}
+                        <button onClick={() => toggleStatus(s.id)}>
+                          {s.status === "open" ? "Pause" : "Resume"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {visible.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-8 text-center text-slate-400">No schedules found.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 text-xs">
+            <p className="text-slate-400">
+              Showing {filtered.length ? start + 1 : 0}–{start + visible.length} of {filtered.length}
+            </p>
+            <div className="flex gap-3 font-semibold text-blue-600">
+              <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="disabled:opacity-40">← Previous</button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                <button key={n} onClick={() => setPage(n)} className={n === currentPage ? "underline" : ""}>{n}</button>
+              ))}
+              <button disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)} className="disabled:opacity-40">Next →</button>
+            </div>
+          </div>
+        </section>
+
+        <form onSubmit={save} className="rounded-xl bg-white p-5 shadow-sm">
+          <h2 className="text-xl font-bold text-blue-950">
+            {isNew ? "Create" : "Edit"} schedule · {draft.id}
+          </h2>
+          <p className={`mt-1 text-xs ${conflict ? "text-red-600" : "text-slate-400"}`}>
+            All times shown in America/Los_Angeles.{" "}
+            {conflict ? `Bus conflict with ${conflict.id}.` : "No bus conflicts detected."}
+          </p>
+
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            <label className="space-y-2 text-xs font-semibold">
+              <span>Assigned route</span>
+              <select value={draft.routeId} onChange={(e) => update("routeId", e.target.value)} className={inputClass}>
+                {ROUTES.map((r) => <option key={r.id} value={r.id}>{r.id} · {r.short}</option>)}
+              </select>
+            </label>
+
+            <label className="space-y-2 text-xs font-semibold">
+              <span>Assigned bus</span>
+              <select value={draft.busId} onChange={(e) => update("busId", e.target.value)} className={inputClass}>
+                {BUSES.map((b) => <option key={b.id} value={b.id}>{b.id} · {b.seats} seats</option>)}
+              </select>
+            </label>
+
+            <label className="space-y-2 text-xs font-semibold">
+              <span>Departure date</span>
+              <input type="date" required value={draft.date} onChange={(e) => update("date", e.target.value)} className={inputClass} />
+            </label>
+
+            <fieldset className="text-xs font-semibold">
+              <legend className="mb-2">Departure / arrival</legend>
+              <div className="flex gap-2">
+                <input type="time" aria-label="Departure" required value={draft.departure} onChange={(e) => update("departure", e.target.value)} className={inputClass} />
+                <input type="time" aria-label="Arrival" required value={draft.arrival} onChange={(e) => update("arrival", e.target.value)} className={inputClass} />
+              </div>
+            </fieldset>
+
+            <label className="space-y-2 text-xs font-semibold">
+              <span>Ticket price (USD)</span>
+              <input type="number" min="0" step="0.01" required value={draft.price || ""} onChange={(e) => update("price", Number(e.target.value))} className={inputClass} />
+            </label>
+
+            <label className="space-y-2 text-xs font-semibold">
+              <span>Availability</span>
+              <select value={draft.status} onChange={(e) => update("status", e.target.value as Status)} className={inputClass}>
+                <option value="open">Open · {Math.max(0, capacity - draft.sold)} seats remaining</option>
+                <option value="paused">Paused</option>
+              </select>
+            </label>
+          </div>
+
+          {message && <p role="status" className="mt-4 text-sm text-blue-700">{message}</p>}
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <button type="submit" className="rounded-lg bg-blue-600 px-7 py-3 text-sm font-semibold text-white hover:bg-blue-700">
+              Save schedule
+            </button>
+            <button type="button" onClick={discard} className="rounded-lg border border-slate-200 px-7 py-3 text-sm font-semibold">
+              Discard
+            </button>
+            {!isNew && (
+              <button type="button" onClick={() => toggleStatus(draft.id)} className="ml-auto text-sm font-semibold text-red-700">
+                {draft.status === "open" ? "Pause sales" : "Resume sales"}
+              </button>
+            )}
+          </div>
+        </form>
+      </main>
+    </div>
+  );
+}
