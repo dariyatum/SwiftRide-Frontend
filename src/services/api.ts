@@ -123,3 +123,75 @@ export async function setScheduleStatus(id: string, status: Status): Promise<Sch
   schedules = schedules.map((s) => (s.id === id ? item : s));
   return item;
 }
+
+// ---------- Admin routes ----------
+export type RouteStatus = "Active" | "Inactive";
+
+export type Route = {
+  id: string;
+  from: string;
+  to: string;
+  distance: number; // miles
+  duration: number; // minutes
+  fromStop: string;
+  toStop: string;
+  status: RouteStatus;
+};
+
+const makeRoute = (
+  id: string, from: string, to: string, distance: number,
+  duration: number, fromStop: string, toStop: string,
+): Route => ({ id, from, to, distance, duration, fromStop, toStop, status: "Active" });
+
+const SF = "Salesforce Transit Center";
+const LA = "Union Station, Bay 4";
+const SD = "Santa Fe Depot";
+const SAC = "Sacramento Valley Station";
+
+let routes: Route[] = [
+  makeRoute("RT-001", "San Francisco", "Los Angeles", 382, 390, SF, LA),
+  makeRoute("RT-002", "San Diego", "Los Angeles", 120, 150, SD, LA),
+  makeRoute("RT-003", "San Francisco", "Sacramento", 87, 105, SF, SAC),
+  makeRoute("RT-004", "Los Angeles", "San Diego", 120, 150, LA, SD),
+  makeRoute("RT-005", "Sacramento", "San Francisco", 87, 105, SAC, SF),
+  makeRoute("RT-006", "Los Angeles", "San Francisco", 382, 390, LA, SF),
+  makeRoute("RT-007", "Los Angeles", "Sacramento", 385, 375, LA, SAC),
+  makeRoute("RT-008", "Sacramento", "Los Angeles", 385, 375, SAC, LA),
+];
+
+// Replace these with fetch() calls to Spring Boot later.
+export async function getRoutes(): Promise<Route[]> {
+  return [...routes];
+}
+
+export async function saveRoute(data: Route, isNew: boolean): Promise<Route> {
+  const item: Route = {
+    ...data,
+    from: data.from.trim(),
+    to: data.to.trim(),
+    fromStop: data.fromStop.trim(),
+    toStop: data.toStop.trim(),
+  };
+
+  if (!item.from || !item.to || !item.fromStop || !item.toStop)
+    throw new Error("Please fill in all fields.");
+  if (item.from.toLowerCase() === item.to.toLowerCase())
+    throw new Error("Departure and destination must be different.");
+  if (!(item.distance > 0) || !(item.duration > 0))
+    throw new Error("Distance and duration must be more than 0.");
+
+  if (isNew) {
+    const next = Math.max(0, ...routes.map((r) => Number(r.id.slice(3)))) + 1;
+    item.id = `RT-${String(next).padStart(3, "0")}`;
+    routes = [...routes, item];
+  } else {
+    routes = routes.map((r) => (r.id === item.id ? item : r));
+  }
+  return item;
+}
+
+export async function deleteRoute(id: string): Promise<void> {
+  if (schedules.some((s) => s.routeId === id))
+    throw new Error(`${id} is used by a schedule, so it can't be deleted.`);
+  routes = routes.filter((r) => r.id !== id);
+}
