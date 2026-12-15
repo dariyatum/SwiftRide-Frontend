@@ -161,7 +161,7 @@ export default function SchedulesPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-700">
-      <header className="flex flex-wrap items-center justify-between gap-4 bg-white px-6 py-4 text-sm">
+      <header className="flex flex-wrap items-center justify-between gap-4 bg-white px-4 py-4 sm:px-6 text-sm">
         <p className="text-slate-400">Workspace / Schedules</p>
         <Link href="/" className="font-semibold text-blue-600">View customer website ↗</Link>
         <div>
@@ -170,13 +170,13 @@ export default function SchedulesPage() {
         </div>
       </header>
 
-      <main className="space-y-5 p-6">
+      <main className="space-y-5 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-blue-950">Schedules</h1>
+            <h1 className="text-2xl font-bold text-blue-950 sm:text-3xl">Schedules</h1>
             <p className="mt-1 text-sm text-slate-500">The right bus, on the right route, at the right time.</p>
           </div>
-          <button onClick={create} className="rounded-lg bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700">
+          <button onClick={create} className="w-full rounded-lg bg-blue-600 px-6 py-3 sm:w-auto text-sm font-semibold text-white hover:bg-blue-700">
             + Create schedule
           </button>
         </div>
@@ -186,30 +186,30 @@ export default function SchedulesPage() {
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search service, route or bus"
-            className={`${inputClass} min-w-60 flex-1`}
+            className={`${inputClass} md:min-w-60 md:flex-1`}
           />
           <input
             type="date"
             aria-label="Filter by date"
             value={date}
             onChange={(e) => { setDate(e.target.value); setPage(1); }}
-            className={`${inputClass} !w-44 font-semibold`}
+            className={`${inputClass} font-semibold sm:!w-44`}
           />
-          <button onClick={() => setShowFilters((v) => !v)} className={`${inputClass} !w-36 font-semibold`}>
+          <button onClick={() => setShowFilters((v) => !v)} className={`${inputClass} font-semibold sm:!w-36`}>
             More filters ↓
           </button>
-          <button onClick={clearFilters} className="px-2 text-sm font-semibold text-blue-600">
+          <button onClick={clearFilters} className="w-full px-2 py-1 text-sm font-semibold text-blue-600 sm:w-auto">
             Clear filters
           </button>
         </div>
 
         {showFilters && (
           <div className="flex flex-wrap gap-3">
-            <select aria-label="Route" value={routeFilter} onChange={(e) => { setRouteFilter(e.target.value); setPage(1); }} className={`${inputClass} !w-60`}>
+            <select aria-label="Route" value={routeFilter} onChange={(e) => { setRouteFilter(e.target.value); setPage(1); }} className={`${inputClass} sm:!w-60`}>
               <option value="">All routes</option>
               {ROUTES.map((r) => <option key={r.id} value={r.id}>{r.id} · {r.short}</option>)}
             </select>
-            <select aria-label="Status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className={`${inputClass} !w-44`}>
+            <select aria-label="Status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className={`${inputClass} sm:!w-44`}>
               <option value="">All statuses</option>
               <option value="open">Open</option>
               <option value="paused">Paused</option>
@@ -219,7 +219,7 @@ export default function SchedulesPage() {
 
         <section className="overflow-hidden rounded-xl bg-white shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[800px] text-left text-sm">
+            <table className="w-full min-w-[800px] whitespace-nowrap text-left text-sm">
               <thead className="bg-slate-100 text-xs text-slate-500">
                 <tr>
                   {["Schedule", "Route", "Bus", "Departure", "Fare", "Seats left", "Actions"].map((h) => (
@@ -267,7 +267,7 @@ export default function SchedulesPage() {
             <p className="text-slate-400">
               Showing {filtered.length ? start + 1 : 0}–{start + visible.length} of {filtered.length}
             </p>
-            <div className="flex gap-3 font-semibold text-blue-600">
+            <div className="flex flex-wrap gap-3 font-semibold text-blue-600">
               <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="disabled:opacity-40">← Previous</button>
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
                 <button key={n} onClick={() => setPage(n)} className={n === currentPage ? "underline" : ""}>{n}</button>
@@ -277,7 +277,7 @@ export default function SchedulesPage() {
           </div>
         </section>
 
-        <form onSubmit={save} className="rounded-xl bg-white p-5 shadow-sm">
+        <form onSubmit={save} className="rounded-xl bg-white p-4 shadow-sm sm:p-5">
           <h2 className="text-xl font-bold text-blue-950">
             {isNew ? "Create" : "Edit"} schedule · {draft.id}
           </h2>
@@ -286,7 +286,7 @@ export default function SchedulesPage() {
             {conflict ? `Bus conflict with ${conflict.id}.` : "No bus conflicts detected."}
           </p>
 
-          <div className="mt-5 grid gap-4 md:grid-cols-3">
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="space-y-2 text-xs font-semibold">
               <span>Assigned route</span>
               <select value={draft.routeId} onChange={(e) => update("routeId", e.target.value)} className={inputClass}>
@@ -306,11 +306,11 @@ export default function SchedulesPage() {
               <input type="date" required value={draft.date} onChange={(e) => update("date", e.target.value)} className={inputClass} />
             </label>
 
-            <fieldset className="text-xs font-semibold">
+            <fieldset className="min-w-0 text-xs font-semibold">
               <legend className="mb-2">Departure / arrival</legend>
               <div className="flex gap-2">
-                <input type="time" aria-label="Departure" required value={draft.departure} onChange={(e) => update("departure", e.target.value)} className={inputClass} />
-                <input type="time" aria-label="Arrival" required value={draft.arrival} onChange={(e) => update("arrival", e.target.value)} className={inputClass} />
+                <input type="time" aria-label="Departure" required value={draft.departure} onChange={(e) => update("departure", e.target.value)} className={`${inputClass} min-w-0`} />
+                <input type="time" aria-label="Arrival" required value={draft.arrival} onChange={(e) => update("arrival", e.target.value)} className={`${inputClass} min-w-0`} />
               </div>
             </fieldset>
 
@@ -331,14 +331,14 @@ export default function SchedulesPage() {
           {message && <p role="status" className="mt-4 text-sm text-blue-700">{message}</p>}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <button type="submit" className="rounded-lg bg-blue-600 px-7 py-3 text-sm font-semibold text-white hover:bg-blue-700">
+            <button type="submit" className="w-full rounded-lg bg-blue-600 px-7 py-3 sm:w-auto text-sm font-semibold text-white hover:bg-blue-700">
               Save schedule
             </button>
-            <button type="button" onClick={discard} className="rounded-lg border border-slate-200 px-7 py-3 text-sm font-semibold">
+            <button type="button" onClick={discard} className="w-full rounded-lg border border-slate-200 px-7 py-3 sm:w-auto text-sm font-semibold">
               Discard
             </button>
             {!isNew && (
-              <button type="button" onClick={() => toggleStatus(draft.id)} className="ml-auto text-sm font-semibold text-red-700">
+              <button type="button" onClick={() => toggleStatus(draft.id)} className="w-full py-2 text-sm font-semibold text-red-700 sm:ml-auto sm:w-auto">
                 {draft.status === "open" ? "Pause sales" : "Resume sales"}
               </button>
             )}
