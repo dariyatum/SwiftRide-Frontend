@@ -37,7 +37,9 @@ export default function MyBookingsPage() {
       .finally(() => setLoading(false));
   };
 
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   const upcoming = all.filter((b) => b.displayStatus === "CONFIRMED");
   const past = all.filter((b) => b.displayStatus !== "CONFIRMED");
@@ -59,9 +61,11 @@ export default function MyBookingsPage() {
     { key: "past", label: `Past (${past.length})` },
   ];
 
+  // NOTE: no <main> here and no min-h-screen — RootLayout already provides
+  // <Header />, <main className="flex-1"> and <Footer />.
   return (
-    <main className="min-h-screen bg-[#f5f7fc]">
-      <div className="mx-auto max-w-4xl px-6 py-10">
+    <div className="min-h-[70vh] bg-[#f5f7fc]">
+      <div className="mx-auto max-w-6xl px-6 py-10">
         {/* Title row */}
         <div className="flex items-start justify-between">
           <div>
@@ -196,6 +200,6 @@ export default function MyBookingsPage() {
           </p>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
