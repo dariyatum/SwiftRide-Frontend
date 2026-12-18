@@ -115,7 +115,7 @@ export default function RoutesPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-700">
-      <header className="flex flex-wrap items-center justify-between gap-4 bg-white px-6 py-4 text-sm">
+      <header className="flex flex-wrap items-center justify-between gap-4 bg-white px-4 py-4 sm:px-6 text-sm">
         <p className="text-slate-400">Workspace / Routes</p>
         <Link href="/" className="font-semibold text-blue-600">View customer website ↗</Link>
         <div>
@@ -124,13 +124,13 @@ export default function RoutesPage() {
         </div>
       </header>
 
-      <main className="space-y-5 p-6">
+      <main className="space-y-5 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-blue-950">Routes</h1>
+            <h1 className="text-2xl font-bold text-blue-950 sm:text-3xl">Routes</h1>
             <p className="mt-1 text-sm text-slate-500">Connect cities with well-planned routes.</p>
           </div>
-          <button onClick={create} className="rounded-lg bg-blue-600 px-8 py-3 text-sm font-semibold text-white hover:bg-blue-700">
+          <button onClick={create} className="w-full rounded-lg bg-blue-600 px-8 py-3 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto">
             + Add route
           </button>
         </div>
@@ -140,23 +140,23 @@ export default function RoutesPage() {
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search departure or destination"
-            className={`${inputClass} min-w-60 flex-1`}
+            className={`${inputClass} md:min-w-60 md:flex-1`}
           />
-          <select aria-label="Route status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={`${inputClass} !w-48 font-semibold`}>
+          <select aria-label="Route status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={`${inputClass} font-semibold sm:!w-48`}>
             <option value="">Route status: All</option>
             <option value="Active">Active</option>
             <option value="Inactive">Inactive</option>
           </select>
-          <button onClick={() => setShowFilters((v) => !v)} className={`${inputClass} !w-36 font-semibold`}>
+          <button onClick={() => setShowFilters((v) => !v)} className={`${inputClass} font-semibold sm:!w-36`}>
             More filters ↓
           </button>
-          <button onClick={clearFilters} className="px-2 text-sm font-semibold text-blue-600">
+          <button onClick={clearFilters} className="w-full px-2 py-1 text-sm font-semibold text-blue-600 sm:w-auto">
             Clear filters
           </button>
         </div>
 
         {showFilters && (
-          <select aria-label="Departure city" value={city} onChange={(e) => { setCity(e.target.value); setPage(1); }} className={`${inputClass} !w-60`}>
+          <select aria-label="Departure city" value={city} onChange={(e) => { setCity(e.target.value); setPage(1); }} className={`${inputClass} sm:!w-60`}>
             <option value="">All departure cities</option>
             {cities.map((c) => <option key={c}>{c}</option>)}
           </select>
@@ -164,7 +164,7 @@ export default function RoutesPage() {
 
         <section className="overflow-hidden rounded-xl bg-white shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[800px] text-left text-sm">
+            <table className="w-full min-w-[800px] whitespace-nowrap text-left text-sm">
               <thead className="bg-slate-100 text-xs text-slate-500">
                 <tr>
                   {["Route ID", "Departure", "Destination", "Distance", "Duration", "Status", "Actions"].map((h) => (
@@ -207,7 +207,7 @@ export default function RoutesPage() {
             <p className="text-slate-400">
               Showing {filtered.length ? start + 1 : 0}–{start + visible.length} of {filtered.length}
             </p>
-            <div className="flex gap-3 font-semibold text-blue-600">
+            <div className="flex flex-wrap gap-3 font-semibold text-blue-600">
               <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="disabled:opacity-40">← Previous</button>
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
                 <button key={n} onClick={() => setPage(n)} className={n === currentPage ? "underline" : ""}>{n}</button>
@@ -217,13 +217,13 @@ export default function RoutesPage() {
           </div>
         </section>
 
-        <form onSubmit={save} className="rounded-xl bg-white p-5 shadow-sm">
+        <form onSubmit={save} className="rounded-xl bg-white p-4 shadow-sm sm:p-5">
           <h2 className="text-xl font-bold text-blue-950">
             {isNew ? "Add route" : `Edit route · ${draft.id}`}
           </h2>
           <p className="mt-1 text-xs text-slate-400">Define stops and realistic travel times for your riders.</p>
 
-          <div className="mt-5 grid gap-4 md:grid-cols-3">
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="space-y-2 text-xs font-semibold">
               <span>Departure city</span>
               <input required value={draft.from} onChange={(e) => update("from", e.target.value)} className={inputClass} />
@@ -244,11 +244,11 @@ export default function RoutesPage() {
               <span>Arrival stop</span>
               <input required value={draft.toStop} onChange={(e) => update("toStop", e.target.value)} className={inputClass} />
             </label>
-            <fieldset className="text-xs font-semibold">
+            <fieldset className="min-w-0 text-xs font-semibold">
               <legend className="mb-2">Duration (hours / minutes)</legend>
               <div className="flex gap-2">
-                <input type="number" min="0" aria-label="Hours" value={hours} onChange={(e) => update("duration", Number(e.target.value) * 60 + minutes)} className={inputClass} />
-                <input type="number" min="0" max="59" aria-label="Minutes" value={minutes} onChange={(e) => update("duration", hours * 60 + Number(e.target.value))} className={inputClass} />
+                <input type="number" min="0" aria-label="Hours" value={hours} onChange={(e) => update("duration", Number(e.target.value) * 60 + minutes)} className={`${inputClass} min-w-0`} />
+                <input type="number" min="0" max="59" aria-label="Minutes" value={minutes} onChange={(e) => update("duration", hours * 60 + Number(e.target.value))} className={`${inputClass} min-w-0`} />
               </div>
             </fieldset>
           </div>
@@ -256,14 +256,14 @@ export default function RoutesPage() {
           {message && <p role="status" className="mt-4 text-sm text-blue-700">{message}</p>}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <button type="submit" className="rounded-lg bg-blue-600 px-8 py-3 text-sm font-semibold text-white hover:bg-blue-700">
+            <button type="submit" className="w-full rounded-lg bg-blue-600 px-8 py-3 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto">
               Save route
             </button>
-            <button type="button" onClick={discard} className="rounded-lg border border-slate-200 px-8 py-3 text-sm font-semibold">
+            <button type="button" onClick={discard} className="w-full rounded-lg border border-slate-200 px-8 py-3 sm:w-auto text-sm font-semibold">
               Discard
             </button>
             {!isNew && (
-              <button type="button" onClick={() => remove(draft.id)} className="ml-auto text-sm font-semibold text-red-700">
+              <button type="button" onClick={() => remove(draft.id)} className="w-full py-2 text-sm font-semibold text-red-700 sm:ml-auto sm:w-auto">
                 Delete route
               </button>
             )}
