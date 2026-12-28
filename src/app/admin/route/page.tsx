@@ -251,6 +251,13 @@ export default function RoutesPage() {
                 <input type="number" min="0" max="59" aria-label="Minutes" value={minutes} onChange={(e) => update("duration", hours * 60 + Number(e.target.value))} className={`${inputClass} min-w-0`} />
               </div>
             </fieldset>
+            <label className="space-y-2 text-xs font-semibold">
+              <span>Status</span>
+              <select value={draft.status} onChange={(e) => update("status", e.target.value as Route["status"])} className={inputClass}>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </label>
           </div>
 
           {message && <p role="status" className="mt-4 text-sm text-blue-700">{message}</p>}
