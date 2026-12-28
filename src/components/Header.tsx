@@ -9,16 +9,31 @@ const links = [
   { label: "Help center", href: "/help" },
 ];
 
-export default function Header() {
+export default function Header({ auth }: { auth: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
   return (
     <header className="border-b border-slate-100 bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
-        <Link href="/" onClick={close} className="flex items-center gap-2 text-xl font-bold text-[#133b70]">
-          <svg width="38" height="22" viewBox="0 0 38 22" fill="none" aria-hidden="true">
-            <path d="M3 6h6M1 11h8M4 16h5" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" />
+        <Link
+          href="/"
+          onClick={close}
+          className="flex items-center gap-2 text-xl font-bold text-[#133b70]"
+        >
+          <svg
+            width="38"
+            height="22"
+            viewBox="0 0 38 22"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M3 6h6M1 11h8M4 16h5"
+              stroke="#2563eb"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
             <path d="M12 2h16l8 9v7H12z" fill="#2563eb" />
             <path d="M26 5h2l5 6h-7z" fill="#133b70" />
             <circle cx="17" cy="18" r="3" fill="#133b70" />
@@ -35,8 +50,18 @@ export default function Header() {
           aria-expanded={open}
           className="rounded-md p-2 text-[#133b70] md:hidden"
         >
-          <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-            <path d={open ? "M6 6l12 12M18 6L6 18" : "M4 6h16M4 12h16M4 18h16"} />
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path
+              d={open ? "M6 6l12 12M18 6L6 18" : "M4 6h16M4 12h16M4 18h16"}
+            />
           </svg>
         </button>
 
@@ -46,28 +71,22 @@ export default function Header() {
         >
           <nav className="flex flex-col gap-4 text-sm text-slate-500 md:mx-auto md:flex-row md:gap-12">
             {links.map((link) => (
-              <Link key={link.href} href={link.href} onClick={close} className="hover:text-blue-600">
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={close}
+                className="hover:text-blue-600"
+              >
                 {link.label}
               </Link>
             ))}
           </nav>
 
-          <div className="flex flex-col gap-3 text-center text-sm font-semibold md:flex-row">
-            <Link
-              href="/login"
-              onClick={close}
-              className="rounded-lg border border-slate-200 px-5 py-2 text-[#133b70] hover:bg-slate-50"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/register"
-              onClick={close}
-              className="rounded-lg bg-blue-600 px-7 py-2 text-white hover:bg-blue-700"
-            >
-              Sign up
-            </Link>
-          </div>
+          {/* Log in / Sign up, or Log out: decided on the server (see AuthButtons.tsx) */}
+  <div className="flex flex-col gap-3 text-center text-sm font-semibold md:flex-row">
+    {auth}
+  </div>
+
         </div>
       </div>
     </header>
