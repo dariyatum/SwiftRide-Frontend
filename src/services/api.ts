@@ -44,9 +44,24 @@ const SAMPLE_TRIPS: Trip[] = [
   { ...route, id: "SR 108", busType: "Premium", departure: "17:00", arrival: "23:30", duration: "6h 30m", price: 29, seatsLeft: 16 },
 ];
 
-// Replace the body with a fetch() to your Spring Boot API when it is ready.
-export async function getTrips(): Promise<Trip[]> {
-  return SAMPLE_TRIPS;
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+
+// The backend sends "STANDARD"; the UI expects "Standard".
+const toBusType = (value: string) =>
+  (value.charAt(0).toUpperCase() + value.slice(1).toLowerCase()) as BusType;
+
+// With no argument it returns all trips. The backend needs from, to and date together.
+export async function getTrips(search?: Pick<Search, "from" | "to" | "date">): Promise<Trip[]> {
+  const query =
+    search?.from && search.to && search.date
+      ? `?${new URLSearchParams({ from: search.from, to: search.to, date: search.date })}`
+      : "";
+
+  const res = await fetch(`${API_URL}/api/trips${query}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`Could not load trips (${res.status}).`);
+
+  const trips: Trip[] = await res.json();
+  return trips.map((t) => ({ ...t, busType: toBusType(t.busType) }));
 }
 
 export function timeSlot(departure: string): TimeSlot {
