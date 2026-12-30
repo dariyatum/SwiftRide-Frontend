@@ -1,27 +1,36 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { BOOKINGS, STATUSES, type Booking, type Status } from "@/lib/bookings";
+import { useEffect, useMemo, useState } from "react";
+import "./bookings.css";
+import { STATUSES, type Booking, type Status } from "@/lib/bookings";
 
-const NAV = [
-  "Dashboard",
-  "Bookings",
-  "Buses",
-  "Routes",
-  "Schedules",
-  "Customers",
-  "Reports",
-  "Settings",
-];
+const API = "http://localhost:8080/api/bookings";
+
 const money = (n: number) => `$${n.toFixed(2)}`;
 
 export default function BookingsPage() {
-  const [bookings, setBookings] = useState(BOOKINGS);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
-  const [selectedId, setSelectedId] = useState(BOOKINGS[0].id);
-  const [draft, setDraft] = useState<Status>(BOOKINGS[0].status);
+  const [selectedId, setSelectedId] = useState("");
+  const [draft, setDraft] = useState<Status>("Confirmed");
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    fetch(API)
+      .then((res) => {
+        if (!res.ok) throw new Error(`Server answered ${res.status}`);
+        return res.json();
+      })
+      .then((data: Booking[]) => {
+        setBookings(data);
+        if (data.length) {
+          setSelectedId(data[0].id);
+          setDraft(data[0].status);
+        }
+      })
+      .catch((e) => setNotice(`Cannot load bookings. ${e.message}`));
+  }, []);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -50,18 +59,28 @@ export default function BookingsPage() {
     setDraft(status);
   }
 
-  function update() {
+  async function saveStatus(status: Status) {
     if (!selected) return;
-    setStatus(draft);
-    setNotice(`Booking ${selected.id} updated to ${draft}.`);
+    try {
+      const res = await fetch(`${API}/${selected.id}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) throw new Error(`Server answered ${res.status}`);
+      setStatus(status);
+      setNotice(`Booking ${selected.id} is now ${status}.`);
+    } catch (e) {
+      setNotice(`Could not save. ${(e as Error).message}`);
+    }
+  }
+
+  function update() {
+    saveStatus(draft);
   }
 
   function cancel() {
-    if (!selected || selected.status === "Cancelled") return;
-    setStatus("Cancelled");
-    setNotice(
-      `Booking ${selected.id} cancelled. The customer will be notified.`,
-    );
+    if (selected && selected.status !== "Cancelled") saveStatus("Cancelled");
   }
 
   function exportCsv() {
@@ -94,42 +113,8 @@ export default function BookingsPage() {
   }
 
   return (
-    <div className="shell">
-      <aside className="sidebar">
-        <div className="logo">SwiftRide</div>
-        <p className="nav-label">Operations</p>
-        <nav>
-          {NAV.map((n) => (
-            <a
-              key={n}
-              href="#"
-              className={n === "Bookings" ? "nav-item active" : "nav-item"}
-            >
-              {n}
-            </a>
-          ))}
-        </nav>
-        <div className="help">
-          <strong>A little help?</strong>
-          <a href="#">Visit the support center</a>
-        </div>
-        <a href="#" className="signout">
-          Sign out
-        </a>
-      </aside>
-
-      <div className="main">
-        <header className="topbar">
-          <div className="crumbs">Workspace / Bookings</div>
-          <a href="#" className="link">
-            View customer website
-          </a>
-          <div className="user">
-            <strong>Jamie Chen · Admin</strong>
-            <span>Operations team</span>
-          </div>
-        </header>
-
+    <div className="bk">
+      <div className="shell bare">
         <main className="content">
           <div className="title-row">
             <div>
@@ -142,6 +127,12 @@ export default function BookingsPage() {
               Export bookings
             </button>
           </div>
+
+          {notice && !selected && (
+            <p className="notice" role="status">
+              {notice}
+            </p>
+          )}
 
           <div className="filters">
             <input
@@ -240,7 +231,7 @@ export default function BookingsPage() {
             </table>
             <div className="table-foot">
               <span className="muted small">
-                Showing 1–{rows.length} of 1,248
+                Showing {rows.length} of {bookings.length}
               </span>
               <div className="pager">
                 <a href="#">← Previous</a>

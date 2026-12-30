@@ -12,7 +12,7 @@
 .sidebar { background: var(--navy); color: #fff; padding: 24px 16px; display: flex; flex-direction: column; gap: 6px; }
 .logo { font-size: 26px; font-weight: 800; padding: 0 12px 28px; }
 .nav-label { font-size: 11px; opacity: .7; padding: 0 12px 8px; text-transform: none; font-weight: 600; }
-.nav-item { display: block; padding: 14px 20px; border-radius: 10px; font-weight: 500; }
+.nav-item { padding: 14px 20px; border-radius: 10px; font-weight: 500; }
 .nav-item:hover { background: rgba(255,255,255,.08); }
 .nav-item.active { background: var(--blue); font-weight: 700; }
 .help { margin-top: auto; background: rgba(255,255,255,.08); border-radius: 12px; padding: 16px; display: grid; gap: 14px; }
@@ -77,3 +77,6 @@ h4 { color: var(--red); font-size: 17px; margin-top: 10px; }
   .content { padding: 20px; } .detail-grid { grid-template-columns: 1fr; }
 }
 @media print { .sidebar, .topbar, .manage, .filters, .table-card, .title-row, .detail .btn { display: none; } .shell { display: block; } }
+
+/* page sits inside the existing admin layout (no sidebar of its own) */
+.shell.bare { display: block; min-height: 0; }

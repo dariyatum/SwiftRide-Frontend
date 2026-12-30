@@ -1,0 +1,31 @@
+.adm { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; background: #f5f6fb; color: #12315c; }
+.adm a { text-decoration: none; color: inherit; }
+
+.adm-side { background: #14407a; color: #fff; padding: 24px 16px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh; }
+.adm-logo { font-size: 26px; font-weight: 800; padding: 0 12px 28px; }
+.adm-label { margin: 0; font-size: 11px; opacity: .7; padding: 0 12px 8px; font-weight: 600; }
+.adm-nav { display: flex; flex-direction: column; gap: 4px; }
+.adm-link { display: block; padding: 14px 20px; border-radius: 10px; font-weight: 500; }
+.adm-link:hover { background: rgba(255, 255, 255, .08); }
+.adm-link.active { background: #1f5eea; font-weight: 700; }
+.adm-help { margin-top: auto; background: rgba(255, 255, 255, .08); border-radius: 12px; padding: 16px; display: grid; gap: 14px; }
+.adm-help strong { font-size: 17px; }
+.adm-help a { font-size: 12px; }
+.adm-signout { padding: 18px 16px 4px; }
+
+.adm-main { min-width: 0; }
+.adm-top { background: #fff; height: 72px; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.adm-crumbs { color: #6b7690; }
+.adm-site { color: #1f5eea; font-weight: 700; }
+.adm-body { min-width: 0; }
+
+@media (max-width: 900px) {
+  .adm { grid-template-columns: 1fr; }
+  .adm-side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px; }
+  .adm-logo { padding: 0 12px 0 0; }
+  .adm-label, .adm-help { display: none; }
+  .adm-nav { flex-direction: row; flex-wrap: wrap; }
+  .adm-link { padding: 10px 14px; }
+  .adm-signout { padding: 10px; margin-left: auto; }
+  .adm-top { padding: 0 20px; }
+}

@@ -1,0 +1,86 @@
+/* All rules are scoped under .bk so they cannot clash with the admin layout styles */
+.bk {--navy: #14407a; --ink: #12315c; --blue: #1f5eea; --bg: #f5f6fb; --line: #e4e8f0;
+  --muted: #6b7690; --green-bg: #e3f4ea; --green: #1d7a45; --amber-bg: #fdf1c9; --amber: #8a6200;
+  --red-bg: #fde6e6; --red: #b73232;}
+.bk .shell * {box-sizing: border-box;}
+.bk .shell {background: var(--bg); color: var(--ink); font-size: 14px;}
+.bk .shell a {color: inherit; text-decoration: none;}
+.bk .shell h1, .bk .shell h2, .bk .shell h3, .bk .shell h4, .bk .shell p {margin: 0;}
+.bk .shell {display: grid; grid-template-columns: 240px 1fr; min-height: 100vh;}
+.bk .sidebar {background: var(--navy); color: #fff; padding: 24px 16px; display: flex; flex-direction: column; gap: 6px;}
+.bk .logo {font-size: 26px; font-weight: 800; padding: 0 12px 28px;}
+.bk .nav-label {font-size: 11px; opacity: .7; padding: 0 12px 8px; text-transform: none; font-weight: 600;}
+.bk .nav-item {padding: 14px 20px; border-radius: 10px; font-weight: 500;}
+.bk .nav-item:hover {background: rgba(255,255,255,.08);}
+.bk .nav-item.active {background: var(--blue); font-weight: 700;}
+.bk .help {margin-top: auto; background: rgba(255,255,255,.08); border-radius: 12px; padding: 16px; display: grid; gap: 14px;}
+.bk .help strong {font-size: 17px;}
+.bk .help a {font-size: 12px;}
+.bk .signout {padding: 18px 16px 4px;}
+.bk .topbar {background: #fff; height: 88px; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; gap: 24px;}
+.bk .crumbs {color: var(--muted);}
+.bk .user {display: grid; text-align: left;}
+.bk .user span {font-size: 12px; color: var(--muted);}
+.bk .link {color: var(--blue); font-weight: 700;}
+.bk .link.plain {background: none; border: 0; cursor: pointer; font: inherit; font-weight: 700; padding: 0 8px;}
+.bk .content {padding: 40px; display: grid; gap: 28px; max-width: 1200px;}
+.bk .title-row {display: flex; justify-content: space-between; align-items: flex-start;}
+.bk h1 {font-size: 34px; font-weight: 800; margin-bottom: 8px;}
+.bk .muted {color: var(--muted); line-height: 1.5;}
+.bk .small {font-size: 13px;}
+.bk .filters {display: flex; gap: 20px; align-items: center; flex-wrap: wrap;}
+.bk .search {flex: 1 1 320px; min-width: 220px; height: 52px; border: 1px solid var(--line); border-radius: 14px; padding: 0 18px; font: inherit; background: #fff;}
+.bk .btn {height: 48px; padding: 0 28px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer;}
+.bk .btn:hover:not(:disabled) {border-color: var(--blue);}
+.bk .btn:disabled {opacity: .5; cursor: not-allowed;}
+.bk .btn.primary {background: var(--blue); color: #fff; border-color: var(--blue);}
+.bk .btn.wide {width: 100%;}
+.bk .select {appearance: auto;}
+.bk :focus-visible {outline: 3px solid #9db9f7; outline-offset: 2px;}
+.bk .card {background: #fff; border-radius: 16px; padding: 24px;}
+.bk .table-card {padding: 0 24px 24px; overflow-x: auto;}
+.bk table {width: 100%; border-collapse: collapse; min-width: 720px;}
+.bk thead th {background: #eaeef5; font-size: 12px; text-align: left; padding: 16px 12px; color: #4b5671;}
+.bk thead th:first-child {border-radius: 10px 0 0 10px;}
+.bk thead th:last-child {border-radius: 0 10px 10px 0;}
+.bk .table-card thead {display: table-header-group;}
+.bk td {padding: 20px 12px; border-bottom: 1px solid var(--line);}
+.bk .row {cursor: pointer;}
+.bk .row:hover {background: #f7f9fd;}
+.bk .row.selected {background: #eef3fd;}
+.bk .empty {text-align: center; color: var(--muted); padding: 40px;}
+.bk .pill {display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;}
+.bk .pill.confirmed {background: var(--green-bg); color: var(--green);}
+.bk .pill.pending {background: var(--amber-bg); color: var(--amber);}
+.bk .pill.cancelled {background: var(--red-bg); color: var(--red);}
+.bk .table-foot {display: flex; justify-content: space-between; align-items: center; padding-top: 28px;}
+.bk .pager {display: flex; gap: 18px;}
+.bk .pager a {color: var(--blue); font-weight: 700;}
+.bk .detail-grid {display: grid; grid-template-columns: 1.75fr 1fr; gap: 24px;}
+.bk .detail {display: grid; gap: 20px; align-content: start;}
+.bk .detail-head {display: flex; justify-content: space-between; align-items: center;}
+.bk h2 {font-size: 24px; font-weight: 800;}
+.bk h3 {font-size: 24px; font-weight: 800; margin-top: 8px;}
+.bk .detail .btn {justify-self: start; margin-top: 12px;}
+.bk .manage {display: grid; gap: 16px; align-content: start;}
+.bk .manage label {font-weight: 700; font-size: 13px; margin-top: 12px;}
+.bk .field {height: 52px; border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; font: inherit; color: var(--muted); background: #fff;}
+.bk .notice {background: var(--green-bg); color: var(--green); padding: 10px 12px; border-radius: 8px; font-size: 13px;}
+.bk h4 {color: var(--red); font-size: 17px; margin-top: 10px;}
+@media (max-width: 900px) {
+.bk .shell {grid-template-columns: 1fr;}
+.bk .sidebar {flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px;}
+.bk .logo {padding: 0 12px 0 0;}
+.bk .nav-label, .bk .help {display: none;}
+.bk nav {display: flex; flex-wrap: wrap;}
+.bk .nav-item {padding: 10px 14px;}
+.bk .signout {padding: 10px; margin-left: auto;}
+.bk .topbar {padding: 0 20px; height: auto; min-height: 72px; flex-wrap: wrap; padding-block: 12px;}
+.bk .content {padding: 20px;}
+.bk .detail-grid {grid-template-columns: 1fr;}
+}
+@media print {
+.bk .sidebar, .bk .topbar, .bk .manage, .bk .filters, .bk .table-card, .bk .title-row, .bk .detail .btn {display: none;}
+.bk .shell {display: block;}
+}
+.bk .shell.bare {display: block; min-height: 0;}
