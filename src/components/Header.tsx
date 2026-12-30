@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 const links = [
@@ -11,10 +12,14 @@ const links = [
 
 export default function Header({ auth }: { auth: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
   const close = () => setOpen(false);
 
+  // Hide the customer header on admin pages
+  if (pathname.startsWith("/admin")) return null;
+
   return (
-    <header className="border-b border-slate-100 bg-white">
+    <header className="sticky top-0 z-50 border-b border-slate-100 bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
         <Link
           href="/"
@@ -67,7 +72,7 @@ export default function Header({ auth }: { auth: React.ReactNode }) {
 
         {/* Menu: dropdown on mobile, in one row on desktop */}
         <div
-          className={`${open ? "flex" : "hidden"} absolute left-0 right-0 top-16 z-50 flex-col gap-4 border-b border-slate-100 bg-white px-6 py-4 md:static md:flex md:flex-1 md:flex-row md:items-center md:border-0 md:p-0`}
+          className={`${open ? "flex" : "hidden"} absolute left-0 right-0 top-full flex-col gap-4 border-b border-slate-100 bg-white px-6 py-4 md:static md:flex md:flex-1 md:flex-row md:items-center md:border-0 md:p-0`}
         >
           <nav className="flex flex-col gap-4 text-sm text-slate-500 md:mx-auto md:flex-row md:gap-12">
             {links.map((link) => (

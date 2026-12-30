@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/actions/auth";
+import { useState } from "react";
 
 const links = [
   { label: "Dashboard", href: "/admin/dashboard" },
