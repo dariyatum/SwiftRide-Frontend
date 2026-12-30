@@ -10,7 +10,6 @@ export type ApiUser = {
 };
 type AuthResponse = { user: ApiUser; accessToken: string };
 
-async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
