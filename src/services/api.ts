@@ -34,16 +34,6 @@ export type Schedule = {
 
 export const CITIES = ["San Francisco", "Los Angeles"];
 
-const amenities = ["Wi-Fi", "AC", "USB charging"];
-const route = { from: "San Francisco", to: "Los Angeles", amenities };
-
-const SAMPLE_TRIPS: Trip[] = [
-  { ...route, id: "SR 102", busType: "Premium", departure: "08:00", arrival: "14:30", duration: "6h 30m", price: 29, seatsLeft: 12, bestValue: true },
-  { ...route, id: "SR 104", busType: "Standard", departure: "10:30", arrival: "17:00", duration: "6h 30m", price: 25, seatsLeft: 8 },
-  { ...route, id: "SR 106", busType: "Express", departure: "13:00", arrival: "19:15", duration: "6h 15m", price: 35, seatsLeft: 6 },
-  { ...route, id: "SR 108", busType: "Premium", departure: "17:00", arrival: "23:30", duration: "6h 30m", price: 29, seatsLeft: 16 },
-];
-
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
 // The backend sends "STANDARD"; the UI expects "Standard".
@@ -71,72 +61,59 @@ export function timeSlot(departure: string): TimeSlot {
   return "evening";
 }
 
-// ---------- Admin schedules ----------
-const BUS_SEATS: Record<string, number> = {
-  "BUS-001": 24, "BUS-002": 28, "BUS-003": 20, "BUS-005": 28, "BUS-006": 24,
-};
-
-const TRIP_BUSES: Record<string, string> = {
-  "SR 102": "BUS-001", "SR 104": "BUS-002", "SR 106": "BUS-003", "SR 108": "BUS-006",
-};
-
-let schedules: Schedule[] = [
-  ...SAMPLE_TRIPS.map((t): Schedule => ({
-    id: t.id,
-    routeId: "RT-001",
-    busId: TRIP_BUSES[t.id],
-    date: "2026-06-18",
-    departure: t.departure,
-    arrival: t.arrival,
-    price: t.price,
-    sold: BUS_SEATS[TRIP_BUSES[t.id]] - t.seatsLeft,
-    status: "open",
-  })),
-  { id: "SR 201", routeId: "RT-002", busId: "BUS-005", date: "2026-06-18", departure: "09:30", arrival: "12:00", price: 19, sold: 14, status: "open" },
-];
-
-function validate(s: Schedule) {
-  if (!s.date || !s.departure || !s.arrival) throw new Error("Please fill in all fields.");
-  if (s.arrival <= s.departure) throw new Error("Arrival must be after departure.");
-  if (!(s.price > 0)) throw new Error("Ticket price must be more than 0.");
-  if (s.sold > BUS_SEATS[s.busId]) throw new Error("This bus has fewer seats than already sold.");
-
-  const conflict = schedules.find(
-    (o) =>
-      o.id !== s.id && o.busId === s.busId && o.date === s.date &&
-      s.departure < o.arrival && o.departure < s.arrival,
-  );
-  if (conflict) throw new Error(`${s.busId} is already used by ${conflict.id}.`);
+// ---------- API helper ----------
+async function request(path: string, init?: RequestInit): Promise<Response> {
+  const res = await fetch(`${API_URL}${path}`, {
+    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    ...init,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.message || `Request failed (${res.status}).`);
+  }
+  return res;
 }
 
-// Replace these with fetch() calls to Spring Boot later.
+// ---------- Admin schedules ----------
+// Spring sends "OPEN" and "08:00:00"; the UI expects "open" and "08:00".
+const toSchedule = (s: Schedule): Schedule => ({
+  ...s,
+  departure: s.departure.slice(0, 5),
+  arrival: s.arrival.slice(0, 5),
+  status: s.status.toLowerCase() as Status,
+});
+
+const toBody = (s: Schedule) => JSON.stringify({ ...s, status: s.status.toUpperCase() });
+
+const schedulePath = (id: string) => `/api/schedules/${encodeURIComponent(id)}`;
+
 export async function getSchedules(): Promise<Schedule[]> {
-  return [...schedules];
+  const res = await request("/api/schedules");
+  const list: Schedule[] = await res.json();
+  return list.map(toSchedule);
 }
 
 export async function createSchedule(data: Schedule): Promise<Schedule> {
-  const next = Math.max(...schedules.map((s) => Number(s.id.slice(3)))) + 1;
-  const item: Schedule = { ...data, id: `SR ${next}`, sold: 0 };
-  validate(item);
-  schedules = [...schedules, item];
-  return item;
+  const res = await request("/api/schedules", { method: "POST", body: toBody(data) });
+  return toSchedule(await res.json());
 }
 
 export async function updateSchedule(data: Schedule): Promise<Schedule> {
-  const old = schedules.find((s) => s.id === data.id);
-  if (!old) throw new Error("Schedule not found.");
-  const item: Schedule = { ...data, sold: old.sold };
-  validate(item);
-  schedules = schedules.map((s) => (s.id === item.id ? item : s));
-  return item;
+  const res = await request(schedulePath(data.id), { method: "PUT", body: toBody(data) });
+  return toSchedule(await res.json());
 }
 
 export async function setScheduleStatus(id: string, status: Status): Promise<Schedule> {
-  const old = schedules.find((s) => s.id === id);
-  if (!old) throw new Error("Schedule not found.");
-  const item: Schedule = { ...old, status };
-  schedules = schedules.map((s) => (s.id === id ? item : s));
-  return item;
+  const res = await request(`${schedulePath(id)}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status: status.toUpperCase() }),
+  });
+  return toSchedule(await res.json());
+}
+
+export async function deleteSchedule(id: string): Promise<void> {
+  await request(schedulePath(id), { method: "DELETE" });
 }
 
 // ---------- Admin routes ----------
@@ -153,18 +130,7 @@ export type Route = {
   status: RouteStatus;
 };
 
-async function requestRoute(path: string, init?: RequestInit): Promise<Response> {
-  const res = await fetch(`${API_URL}/api/routes${path}`, {
-    cache: "no-store",
-    headers: { "Content-Type": "application/json" },
-    ...init,
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw new Error(body?.message || `Request failed (${res.status}).`);
-  }
-  return res;
-}
+const requestRoute = (path: string, init?: RequestInit) => request(`/api/routes${path}`, init);
 
 export async function getRoutes(): Promise<Route[]> {
   const res = await requestRoute("");
@@ -195,6 +161,7 @@ export async function saveRoute(data: Route, isNew: boolean): Promise<Route> {
 }
 
 export async function deleteRoute(id: string): Promise<void> {
+  const schedules = await getSchedules();
   if (schedules.some((s) => s.routeId === id))
     throw new Error(`${id} is used by a schedule, so it can't be deleted.`);
   await requestRoute(`/${encodeURIComponent(id)}`, { method: "DELETE" });
