@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { LoginSchema, RegisterSchema, type FormState } from "@/lib/definitions";
 import { createSession, deleteSession } from "@/lib/session";
-import { authApi } from "@/services/api";
+import { authApi } from "@/services/auth-api";
 import { z } from "zod";
 
 // Only allow redirects back to our own pages

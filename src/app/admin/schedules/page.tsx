@@ -1,27 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import {
+  createSchedule, getRoutes, getSchedules, setScheduleStatus, updateSchedule,
+  type Route, type Schedule, type Status,
+} from "@/services/api";
 
-type Status = "open" | "paused";
-
-type Schedule = {
-  id: string;
-  routeId: string;
-  busId: string;
-  date: string; // YYYY-MM-DD
-  departure: string; // HH:mm
-  arrival: string; // HH:mm
-  price: number;
-  sold: number;
-  status: Status;
-};
-
-const ROUTES = [
-  { id: "RT-001", from: "San Francisco", to: "Los Angeles", short: "SF → LA" },
-  { id: "RT-002", from: "San Diego", to: "Los Angeles", short: "SD → LA" },
-];
-
+// Still mock data: api.ts has no bus endpoint yet
 const BUSES = [
   { id: "BUS-001", seats: 24 },
   { id: "BUS-002", seats: 28 },
@@ -30,30 +16,14 @@ const BUSES = [
   { id: "BUS-006", seats: 24 },
 ];
 
-const row = (
-  id: string, routeId: string, busId: string, departure: string,
-  arrival: string, price: number, sold: number,
-): Schedule => ({
-  id, routeId, busId, departure, arrival, price, sold,
-  date: "2026-06-18", status: "open",
-});
-
-// Mock data: replace with your API later
-const INITIAL: Schedule[] = [
-  row("SR 102", "RT-001", "BUS-001", "08:00", "14:30", 29, 12),
-  row("SR 104", "RT-001", "BUS-002", "10:30", "17:00", 25, 20),
-  row("SR 106", "RT-001", "BUS-003", "13:00", "19:30", 35, 14),
-  row("SR 108", "RT-001", "BUS-006", "17:00", "23:30", 29, 8),
-  row("SR 201", "RT-002", "BUS-005", "09:30", "12:00", 19, 14),
-  row("SR 203", "RT-002", "BUS-001", "16:00", "18:30", 19, 6),
-  row("SR 204", "RT-002", "BUS-005", "13:00", "15:30", 19, 10),
-  row("SR 205", "RT-002", "BUS-003", "20:00", "22:30", 22, 3),
-];
+const EMPTY: Schedule = {
+  id: "", routeId: "", busId: "BUS-001", date: "", departure: "08:00",
+  arrival: "14:30", price: 29, sold: 0, status: "open",
+};
 
 const PAGE_SIZE = 5;
 
-const getRoute = (id: string) => ROUTES.find((r) => r.id === id)!;
-const getBus = (id: string) => BUSES.find((b) => b.id === id)!;
+const getBus = (id: string) => BUSES.find((b) => b.id === id) ?? { id, seats: 0 };
 
 const formatDate = (date: string) =>
   new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
@@ -76,17 +46,35 @@ const inputClass =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-3 text-sm text-slate-600 outline-none focus:border-blue-600";
 
 export default function SchedulesPage() {
-  const [schedules, setSchedules] = useState<Schedule[]>(INITIAL);
-  const [draft, setDraft] = useState<Schedule>(INITIAL[0]);
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [routes, setRoutes] = useState<Route[]>([]);
+  const [draft, setDraft] = useState<Schedule>(EMPTY);
   const [isNew, setIsNew] = useState(false);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
   const [search, setSearch] = useState("");
-  const [date, setDate] = useState("2026-06-18");
+  const [date, setDate] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [routeFilter, setRouteFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    Promise.all([getSchedules(), getRoutes()])
+      .then(([s, r]) => {
+        setSchedules(s);
+        setRoutes(r);
+        if (s[0]) setDraft(s[0]);
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const getRoute = (id: string) =>
+    routes.find((r) => r.id === id) ?? { from: id, to: "?" };
 
   const filtered = schedules.filter((s) => {
     const route = getRoute(s.routeId);
@@ -119,36 +107,58 @@ export default function SchedulesPage() {
   };
 
   const create = () => {
-    const next = Math.max(...schedules.map((s) => Number(s.id.slice(3)))) + 1;
+    if (!routes[0]) return setError("Add a route first.");
+    const next = Math.max(100, ...schedules.map((s) => Number(s.id.replace(/\D/g, "")))) + 1;
     setDraft({
-      ...row(`SR ${next}`, "RT-001", "BUS-001", "08:00", "14:30", 29, 0),
-      date: date || "2026-06-18",
+      ...EMPTY,
+      id: `SR ${next}`,
+      routeId: routes[0].id,
+      date: date || new Date().toLocaleDateString("en-CA"),
     });
     setIsNew(true);
     setMessage("");
   };
 
-  const discard = () => edit(schedules.find((s) => s.id === draft.id) ?? schedules[0]);
-
-  const toggleStatus = (id: string) => {
-    const flip = (s: Schedule): Schedule =>
-      s.id === id ? { ...s, status: s.status === "open" ? "paused" : "open" } : s;
-    setSchedules((list) => list.map(flip));
-    setDraft(flip);
+  const discard = () => {
+    setDraft(schedules.find((s) => s.id === draft.id) ?? schedules[0] ?? EMPTY);
+    setIsNew(false);
+    setMessage("");
   };
 
-  const save = (e: FormEvent) => {
+  const toggleStatus = async (id: string) => {
+    const item = schedules.find((s) => s.id === id);
+    if (!item) return;
+    try {
+      const saved = await setScheduleStatus(id, item.status === "open" ? "paused" : "open");
+      setSchedules((list) => list.map((s) => (s.id === id ? saved : s)));
+      setDraft((d) => (d.id === id ? { ...d, status: saved.status } : d));
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  const save = async (e: FormEvent) => {
     e.preventDefault();
     if (draft.arrival <= draft.departure) return setMessage("Arrival must be after departure.");
     if (draft.price <= 0) return setMessage("Ticket price must be more than 0.");
     if (draft.sold > capacity) return setMessage(`${draft.sold} seats are already sold. Choose a bigger bus.`);
     if (conflict) return setMessage(`${draft.busId} is already used by ${conflict.id}.`);
 
-    setSchedules((list) =>
-      isNew ? [...list, draft] : list.map((s) => (s.id === draft.id ? draft : s)),
-    );
-    setIsNew(false);
-    setMessage("Schedule saved.");
+    setSaving(true);
+    try {
+      const saved = await (isNew ? createSchedule(draft) : updateSchedule(draft));
+      setSchedules((list) =>
+        isNew ? [...list, saved] : list.map((s) => (s.id === saved.id ? saved : s)),
+      );
+      setDraft(saved);
+      setIsNew(false);
+      setMessage("Schedule saved.");
+    } catch (err) {
+      setMessage((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const clearFilters = () => {
@@ -158,6 +168,10 @@ export default function SchedulesPage() {
     setStatusFilter("");
     setPage(1);
   };
+
+  const routeOptions = routes.map((r) => (
+    <option key={r.id} value={r.id}>{r.id} · {r.from} → {r.to}</option>
+  ));
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-700">
@@ -171,12 +185,14 @@ export default function SchedulesPage() {
       </header>
 
       <main className="space-y-5 p-4 sm:p-6">
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-blue-950 sm:text-3xl">Schedules</h1>
             <p className="mt-1 text-sm text-slate-500">The right bus, on the right route, at the right time.</p>
           </div>
-          <button onClick={create} className="w-full rounded-lg bg-blue-600 px-6 py-3 sm:w-auto text-sm font-semibold text-white hover:bg-blue-700">
+          <button onClick={create} disabled={loading} className="w-full rounded-lg bg-blue-600 px-6 py-3 sm:w-auto text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-40">
             + Create schedule
           </button>
         </div>
@@ -207,7 +223,7 @@ export default function SchedulesPage() {
           <div className="flex flex-wrap gap-3">
             <select aria-label="Route" value={routeFilter} onChange={(e) => { setRouteFilter(e.target.value); setPage(1); }} className={`${inputClass} sm:!w-60`}>
               <option value="">All routes</option>
-              {ROUTES.map((r) => <option key={r.id} value={r.id}>{r.id} · {r.short}</option>)}
+              {routeOptions}
             </select>
             <select aria-label="Status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className={`${inputClass} sm:!w-44`}>
               <option value="">All statuses</option>
@@ -256,7 +272,9 @@ export default function SchedulesPage() {
                 })}
                 {visible.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-400">No schedules found.</td>
+                    <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                      {loading ? "Loading schedules…" : "No schedules found."}
+                    </td>
                   </tr>
                 )}
               </tbody>
@@ -277,73 +295,75 @@ export default function SchedulesPage() {
           </div>
         </section>
 
-        <form onSubmit={save} className="rounded-xl bg-white p-4 shadow-sm sm:p-5">
-          <h2 className="text-xl font-bold text-blue-950">
-            {isNew ? "Create" : "Edit"} schedule · {draft.id}
-          </h2>
-          <p className={`mt-1 text-xs ${conflict ? "text-red-600" : "text-slate-400"}`}>
-            All times shown in America/Los_Angeles.{" "}
-            {conflict ? `Bus conflict with ${conflict.id}.` : "No bus conflicts detected."}
-          </p>
+        {draft.id && (
+          <form onSubmit={save} className="rounded-xl bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="text-xl font-bold text-blue-950">
+              {isNew ? "Create" : "Edit"} schedule · {draft.id}
+            </h2>
+            <p className={`mt-1 text-xs ${conflict ? "text-red-600" : "text-slate-400"}`}>
+              All times shown in America/Los_Angeles.{" "}
+              {conflict ? `Bus conflict with ${conflict.id}.` : "No bus conflicts detected."}
+            </p>
 
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="space-y-2 text-xs font-semibold">
-              <span>Assigned route</span>
-              <select value={draft.routeId} onChange={(e) => update("routeId", e.target.value)} className={inputClass}>
-                {ROUTES.map((r) => <option key={r.id} value={r.id}>{r.id} · {r.short}</option>)}
-              </select>
-            </label>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="space-y-2 text-xs font-semibold">
+                <span>Assigned route</span>
+                <select value={draft.routeId} onChange={(e) => update("routeId", e.target.value)} className={inputClass}>
+                  {routeOptions}
+                </select>
+              </label>
 
-            <label className="space-y-2 text-xs font-semibold">
-              <span>Assigned bus</span>
-              <select value={draft.busId} onChange={(e) => update("busId", e.target.value)} className={inputClass}>
-                {BUSES.map((b) => <option key={b.id} value={b.id}>{b.id} · {b.seats} seats</option>)}
-              </select>
-            </label>
+              <label className="space-y-2 text-xs font-semibold">
+                <span>Assigned bus</span>
+                <select value={draft.busId} onChange={(e) => update("busId", e.target.value)} className={inputClass}>
+                  {BUSES.map((b) => <option key={b.id} value={b.id}>{b.id} · {b.seats} seats</option>)}
+                </select>
+              </label>
 
-            <label className="space-y-2 text-xs font-semibold">
-              <span>Departure date</span>
-              <input type="date" required value={draft.date} onChange={(e) => update("date", e.target.value)} className={inputClass} />
-            </label>
+              <label className="space-y-2 text-xs font-semibold">
+                <span>Departure date</span>
+                <input type="date" required value={draft.date} onChange={(e) => update("date", e.target.value)} className={inputClass} />
+              </label>
 
-            <fieldset className="min-w-0 text-xs font-semibold">
-              <legend className="mb-2">Departure / arrival</legend>
-              <div className="flex gap-2">
-                <input type="time" aria-label="Departure" required value={draft.departure} onChange={(e) => update("departure", e.target.value)} className={`${inputClass} min-w-0`} />
-                <input type="time" aria-label="Arrival" required value={draft.arrival} onChange={(e) => update("arrival", e.target.value)} className={`${inputClass} min-w-0`} />
-              </div>
-            </fieldset>
+              <fieldset className="min-w-0 text-xs font-semibold">
+                <legend className="mb-2">Departure / arrival</legend>
+                <div className="flex gap-2">
+                  <input type="time" aria-label="Departure" required value={draft.departure} onChange={(e) => update("departure", e.target.value)} className={`${inputClass} min-w-0`} />
+                  <input type="time" aria-label="Arrival" required value={draft.arrival} onChange={(e) => update("arrival", e.target.value)} className={`${inputClass} min-w-0`} />
+                </div>
+              </fieldset>
 
-            <label className="space-y-2 text-xs font-semibold">
-              <span>Ticket price (USD)</span>
-              <input type="number" min="0" step="0.01" required value={draft.price || ""} onChange={(e) => update("price", Number(e.target.value))} className={inputClass} />
-            </label>
+              <label className="space-y-2 text-xs font-semibold">
+                <span>Ticket price (USD)</span>
+                <input type="number" min="0" step="0.01" required value={draft.price || ""} onChange={(e) => update("price", Number(e.target.value))} className={inputClass} />
+              </label>
 
-            <label className="space-y-2 text-xs font-semibold">
-              <span>Availability</span>
-              <select value={draft.status} onChange={(e) => update("status", e.target.value as Status)} className={inputClass}>
-                <option value="open">Open · {Math.max(0, capacity - draft.sold)} seats remaining</option>
-                <option value="paused">Paused</option>
-              </select>
-            </label>
-          </div>
+              <label className="space-y-2 text-xs font-semibold">
+                <span>Availability</span>
+                <select value={draft.status} onChange={(e) => update("status", e.target.value as Status)} className={inputClass}>
+                  <option value="open">Open · {Math.max(0, capacity - draft.sold)} seats remaining</option>
+                  <option value="paused">Paused</option>
+                </select>
+              </label>
+            </div>
 
-          {message && <p role="status" className="mt-4 text-sm text-blue-700">{message}</p>}
+            {message && <p role="status" className="mt-4 text-sm text-blue-700">{message}</p>}
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <button type="submit" className="w-full rounded-lg bg-blue-600 px-7 py-3 sm:w-auto text-sm font-semibold text-white hover:bg-blue-700">
-              Save schedule
-            </button>
-            <button type="button" onClick={discard} className="w-full rounded-lg border border-slate-200 px-7 py-3 sm:w-auto text-sm font-semibold">
-              Discard
-            </button>
-            {!isNew && (
-              <button type="button" onClick={() => toggleStatus(draft.id)} className="w-full py-2 text-sm font-semibold text-red-700 sm:ml-auto sm:w-auto">
-                {draft.status === "open" ? "Pause sales" : "Resume sales"}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <button type="submit" disabled={saving} className="w-full rounded-lg bg-blue-600 px-7 py-3 sm:w-auto text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-40">
+                {saving ? "Saving…" : "Save schedule"}
               </button>
-            )}
-          </div>
-        </form>
+              <button type="button" onClick={discard} className="w-full rounded-lg border border-slate-200 px-7 py-3 sm:w-auto text-sm font-semibold">
+                Discard
+              </button>
+              {!isNew && (
+                <button type="button" onClick={() => toggleStatus(draft.id)} className="w-full py-2 text-sm font-semibold text-red-700 sm:ml-auto sm:w-auto">
+                  {draft.status === "open" ? "Pause sales" : "Resume sales"}
+                </button>
+              )}
+            </div>
+          </form>
+        )}
       </main>
     </div>
   );
